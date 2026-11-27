@@ -1,0 +1,400 @@
+/* ==========================================================================
+   Passenger Satisfaction Predictor
+   Palette: deep navy ink, cool paper, teal (good), amber (accent), brick (bad)
+   ========================================================================== */
+
+:root {
+  --ink: #0f2233;
+  --ink-soft: #3d5265;
+  --ink-faint: #6c7f90;
+  --paper: #eef2f5;
+  --card: #ffffff;
+  --line: #d6dee5;
+  --teal: #0d7c76;
+  --teal-dark: #0a615c;
+  --teal-tint: #dff1ef;
+  --amber: #f2a900;
+  --brick: #b3392f;
+  --brick-tint: #f7e4e1;
+
+  --radius: 14px;
+  --step-h: 76px;           /* height of one stop in the route */
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "DM Sans", "Segoe UI", system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+h1, h2, h3 { font-family: var(--font-display); margin: 0; line-height: 1.1; }
+
+button, input { font: inherit; color: inherit; }
+
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+/* ---------- Page shell ---------- */
+.shell {
+  display: grid;
+  grid-template-columns: minmax(300px, 400px) 1fr;
+  min-height: 100vh;
+}
+
+/* ---------- Left: route ---------- */
+.route {
+  background: var(--ink);
+  color: #e8eef3;
+  padding: 48px 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 40px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.brand { margin: 0 0 28px; font-weight: 600; color: var(--amber); letter-spacing: 0.02em; }
+
+.route h1 { font-size: clamp(2rem, 3.2vw, 2.7rem); font-weight: 700; }
+
+.lede { margin: 18px 0 0; color: #b4c3d0; max-width: 34ch; }
+
+.stops-wrap { position: relative; }
+
+.stops { list-style: none; margin: 0; padding: 0; }
+
+.stop {
+  height: var(--step-h);
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  color: #7f93a5;
+  transition: color 0.4s ease;
+}
+.stop:last-child { height: auto; }
+
+.dot {
+  flex: none;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  border: 2px solid #4b6377;
+  background: var(--ink);
+  position: relative;
+  z-index: 1;
+  transition: background 0.4s ease, border-color 0.4s ease;
+}
+.stop-name { line-height: 14px; font-weight: 500; }
+
+.stop.is-done { color: #b4c3d0; }
+.stop.is-done .dot { background: var(--amber); border-color: var(--amber); }
+.stop.is-current { color: #fff; }
+.stop.is-current .dot { border-color: transparent; }
+
+/* The dashed route line and its filled part */
+.line {
+  position: absolute;
+  left: 6px; top: 7px;
+  width: 2px;
+  height: calc(var(--step-h) * 3);
+  background: repeating-linear-gradient(to bottom, #4b6377 0 5px, transparent 5px 10px);
+}
+.line-fill {
+  position: absolute; inset: 0 0 auto 0;
+  height: calc(var(--step-h) * var(--progress, 0));
+  background: var(--amber);
+  transition: height 0.7s cubic-bezier(.6, .1, .2, 1);
+}
+
+/* The plane sits on the current stop and flies down the route */
+.plane {
+  position: absolute;
+  left: -5px;
+  top: calc(var(--step-h) * var(--progress, 0) - 5px);
+  width: 24px; height: 24px;
+  padding: 2px;
+  fill: var(--amber);
+  background: var(--ink);
+  border-radius: 50%;
+  transform: rotate(180deg);
+  z-index: 2;
+  transition: top 0.7s cubic-bezier(.6, .1, .2, 1);
+}
+
+.fine { margin: 0; font-size: 0.85rem; color: #8ea1b1; max-width: 34ch; }
+
+/* ---------- Right: panel ---------- */
+.panel {
+  padding: 56px clamp(24px, 6vw, 88px);
+  max-width: 820px;
+  width: 100%;
+}
+
+.step { display: none; }
+.step.is-active { display: block; animation: stepIn 0.45s ease both; }
+
+@keyframes stepIn {
+  from { opacity: 0; transform: translateX(24px); }
+  to   { opacity: 1; transform: none; }
+}
+.step.is-back.is-active { animation-name: stepBack; }
+@keyframes stepBack {
+  from { opacity: 0; transform: translateX(-24px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.step h2 { font-size: 1.9rem; margin-bottom: 8px; }
+.hint { margin: 0 0 24px; color: var(--ink-soft); }
+.step h2 + fieldset, .step h2 + .row { margin-top: 28px; }
+
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+legend, .legend { display: block; font-weight: 600; margin-bottom: 10px; padding: 0; }
+
+.field { margin-bottom: 26px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+/* Segmented choice buttons (radio inputs hidden but still keyboard-usable) */
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.seg-3 { grid-template-columns: repeat(3, 1fr); }
+
+.seg label, .scale label { position: relative; cursor: pointer; }
+
+.seg input, .scale input {
+  position: absolute; inset: 0;
+  opacity: 0; margin: 0; cursor: pointer;
+}
+
+.seg span {
+  display: block;
+  text-align: center;
+  padding: 13px 10px;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  font-weight: 500;
+  transition: border-color 0.2s, background 0.2s, color 0.2s, transform 0.15s;
+}
+.seg label:hover span { border-color: var(--ink-faint); }
+.seg input:checked + span {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.seg input:focus-visible + span { outline: 3px solid var(--amber); outline-offset: 2px; }
+.seg input:active + span { transform: scale(0.97); }
+
+/* Number inputs */
+.num {
+  display: flex; align-items: center;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  padding-right: 14px;
+  transition: border-color 0.2s;
+}
+.num:focus-within { border-color: var(--ink); outline: 3px solid var(--amber); outline-offset: 2px; }
+.num input {
+  flex: 1; min-width: 0;
+  border: 0; background: transparent;
+  padding: 13px 14px;
+  font-size: 1.05rem;
+}
+.num input:focus { outline: none; }
+.num span { color: var(--ink-faint); font-size: 0.9rem; }
+
+/* Rating rows */
+.rate {
+  padding: 14px 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.rate legend { margin-bottom: 10px; }
+
+.scale { display: flex; gap: 6px; }
+.scale span {
+  display: grid; place-items: center;
+  min-width: 42px; height: 42px;
+  padding: 0 6px;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.15s;
+}
+.scale label:first-child span { font-size: 0.78rem; color: var(--ink-faint); }
+.scale label:hover span { border-color: var(--ink-faint); }
+.scale input:checked + span {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--ink);
+  transform: translateY(-2px);
+}
+.scale input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* A question left unanswered gets marked after a failed Continue */
+.is-missing legend { color: var(--brick); }
+.is-missing .seg span, .is-missing .scale span, .is-missing.num { border-color: var(--brick); }
+
+/* Error message */
+.error {
+  margin: 20px 0 0;
+  padding: 12px 16px;
+  background: var(--brick-tint);
+  border-left: 4px solid var(--brick);
+  border-radius: 6px;
+  color: #7d231c;
+  font-weight: 500;
+}
+.error:not([hidden]) { animation: shake 0.35s ease; }
+@keyframes shake {
+  25% { transform: translateX(-6px); } 75% { transform: translateX(6px); }
+}
+
+/* ---------- Buttons ---------- */
+.actions {
+  display: flex; align-items: center; gap: 12px;
+  margin-top: 32px;
+}
+#nextBtn { margin-left: auto; }
+
+.btn {
+  border: 0; cursor: pointer;
+  padding: 13px 26px;
+  border-radius: 10px;
+  font-weight: 600;
+  transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+}
+.btn.primary { background: var(--teal); color: #fff; }
+.btn.primary:hover { background: var(--teal-dark); }
+.btn.primary:active { transform: scale(0.97); }
+.btn.primary:disabled { opacity: 0.7; cursor: wait; }
+.btn.ghost { background: transparent; border: 1.5px solid var(--line); color: var(--ink); }
+.btn.ghost:hover { border-color: var(--ink); }
+.btn.link { background: none; padding: 13px 4px; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
+.btn.link:hover { color: var(--ink); }
+.btn[hidden] { display: none; }
+
+/* ---------- Result ---------- */
+.result { animation: stepIn 0.5s ease both; }
+
+.pass {
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  background: var(--card);
+  border-radius: 18px;
+  box-shadow: 0 14px 40px rgba(15, 34, 51, 0.12);
+  overflow: hidden;
+  position: relative;
+  --accent: var(--teal);
+  --accent-tint: var(--teal-tint);
+}
+.pass.is-bad { --accent: var(--brick); --accent-tint: var(--brick-tint); }
+
+.pass::before {
+  content: ""; position: absolute; inset: 0 auto 0 0;
+  width: 8px; background: var(--accent);
+}
+
+.pass-main { padding: 34px 34px 34px 40px; }
+.pass-label { margin: 0 0 6px; color: var(--ink-faint); font-weight: 500; }
+.verdict { font-size: clamp(1.8rem, 3.4vw, 2.5rem); color: var(--accent); margin-bottom: 26px; }
+
+.gauge-wrap { position: relative; width: 170px; height: 170px; }
+.gauge { width: 100%; height: 100%; transform: rotate(-90deg); }
+.gauge circle { fill: none; stroke-width: 10; }
+.gauge-track { stroke: var(--accent-tint); }
+.gauge-fill {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  stroke-dasharray: 326.7;       /* circle length: 2 * pi * 52 */
+  stroke-dashoffset: 326.7;
+  transition: stroke-dashoffset 1.4s cubic-bezier(.2, .8, .2, 1);
+}
+.gauge-text {
+  position: absolute; inset: 0;
+  display: flex; flex-wrap: wrap; align-content: center; justify-content: center;
+  text-align: center;
+}
+.gauge-text strong { font-family: var(--font-display); font-size: 2.8rem; line-height: 1; }
+.gauge-text span { font-family: var(--font-display); font-size: 1.2rem; align-self: flex-start; margin-top: 6px; }
+.gauge-text small { flex-basis: 100%; color: var(--ink-faint); font-size: 0.78rem; margin-top: 4px; }
+
+.confidence { margin: 20px 0 0; color: var(--ink-soft); }
+
+/* The stub, separated by a perforated edge like a real boarding pass */
+.pass-stub {
+  background: var(--accent-tint);
+  padding: 34px 26px;
+  position: relative;
+  border-left: 2px dashed rgba(15, 34, 51, 0.22);
+}
+.pass-stub::before, .pass-stub::after {
+  content: ""; position: absolute; left: -12px;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--paper);
+}
+.pass-stub::before { top: -11px; }
+.pass-stub::after { bottom: -11px; }
+
+.pass-stub dl { margin: 0; display: grid; gap: 14px; }
+.pass-stub dt { font-size: 0.8rem; color: var(--ink-soft); }
+.pass-stub dd { margin: 0; font-weight: 600; }
+
+.insights { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 24px 0; }
+.insight {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+}
+.insight h3 { font-size: 1.1rem; margin-bottom: 12px; }
+.insight ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.insight li { display: flex; justify-content: space-between; gap: 12px; }
+.insight li span:last-child { color: var(--ink-faint); font-size: 0.9rem; white-space: nowrap; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .shell { grid-template-columns: 1fr; }
+  .route { position: static; height: auto; padding: 28px 24px; gap: 24px; }
+  .brand { margin-bottom: 14px; }
+  .lede, .fine { max-width: none; }
+  .fine { display: none; }
+
+  /* Route turns horizontal on small screens */
+  .stops-wrap { --step-h: 0px; }
+  .stops { display: flex; gap: 12px; }
+  .stop { height: auto; flex: 1; flex-direction: column; gap: 8px; font-size: 0.8rem; }
+  .stop-name { line-height: 1.2; }
+  .line, .plane { display: none; }
+  .stop.is-current .dot { background: var(--amber); }
+
+  .panel { padding: 32px 20px 56px; }
+}
+
+@media (max-width: 560px) {
+  .row, .insights { grid-template-columns: 1fr; }
+  .seg-3 { grid-template-columns: 1fr; }
+  .scale { width: 100%; }
+  .scale label { flex: 1; }
+  .scale span { min-width: 0; }
+  .pass { grid-template-columns: 1fr; }
+  .pass-stub { border-left: 0; border-top: 2px dashed rgba(15, 34, 51, 0.22); }
+  .pass-stub::before, .pass-stub::after { top: -11px; left: auto; }
+  .pass-stub::before { left: -11px; }
+  .pass-stub::after { right: -11px; bottom: auto; }
+  .actions { flex-wrap: wrap; }
+  .btn.link { order: 3; width: 100%; text-align: left; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
